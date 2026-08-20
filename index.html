@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offset Calculator</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--good:#22c55e;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+h1{margin:0 0 4px;font-size:20px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.formula{display:block;width:fit-content;max-width:100%;margin:6px 0;padding:7px 11px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--accent);font-size:12px}
+.table-wrap{margin-top:14px;overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;min-width:850px;border-collapse:collapse}
+th{position:sticky;top:0;z-index:1;padding:9px 6px;background:#111827;color:var(--text);border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;white-space:nowrap}
+td{padding:5px;border-bottom:1px solid var(--border);text-align:center}
+tr:nth-child(even){background:rgba(255,255,255,.02)}
+.rownum{width:45px;color:var(--muted);font-size:12px}
+input{width:105px;padding:8px 5px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);text-align:center;font-size:13px}
+input:focus{outline:none;border-color:var(--accent)}
+.result{min-width:100px;font-weight:600;color:var(--good)}
+.offset-bad{color:var(--bad)}
+.toolbar{display:flex;gap:10px;margin-top:14px}
+button{padding:9px 14px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);font-size:13px}
+button:active{background:#273449}
+</style>
+</head>
+<body>
+<h1>Offset Calculator</h1>
+<p class="sub">Enter Spec, Value from Hole Edge and Actual Dia. Results are calculated automatically.</p>
+<div class="formula">Actual Y/Z = (Actual Dia ÷ 2) + Value from Hole Edge</div>
+<div class="formula">Offset = Actual Y/Z − Spec (Y/X axis)</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Sl No</th><th>Spec (Y/X axis)</th><th>Value from Hole Edge</th><th>Actual Dia</th><th>Actual Y/Z</th><th>Offset</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<div class="toolbar"><button id="clearBtn">Clear All</button></div>
+<script>
+const rowsEl=document.getElementById('rows');
+const ROWS=50;
+const OFFSET_LIMIT=1.1;
+
+for(let i=1;i<=ROWS;i++){
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td class="rownum">${i}</td>
+ <td><input type="number" step="any" class="spec" inputmode="decimal"></td>
+ <td><input type="number" step="any" class="edge" inputmode="decimal"></td>
+ <td><input type="number" step="any" class="adia" inputmode="decimal"></td>
+ <td class="result yz">—</td><td class="result offset">—</td>`;
+ rowsEl.appendChild(tr);
+}
+
+function calculateRow(tr){
+ const spec=parseFloat(tr.querySelector('.spec').value);
+ const edge=parseFloat(tr.querySelector('.edge').value);
+ const adia=parseFloat(tr.querySelector('.adia').value);
+ const yz=tr.querySelector('.yz');
+ const offset=tr.querySelector('.offset');
+
+ if(Number.isNaN(edge)||Number.isNaN(adia)){
+  yz.textContent='—';offset.textContent='—';offset.classList.remove('offset-bad');return;
+ }
+ const actualYZ=(adia/2)+edge;
+ yz.textContent=actualYZ.toFixed(3);
+
+ if(Number.isNaN(spec)){
+  offset.textContent='—';offset.classList.remove('offset-bad');return;
+ }
+ const result=actualYZ-spec;
+ offset.textContent=result.toFixed(3);
+ offset.classList.toggle('offset-bad',Math.abs(result)>OFFSET_LIMIT);
+}
+
+rowsEl.addEventListener('input',event=>{
+ const tr=event.target.closest('tr');
+ if(tr)calculateRow(tr);
+});
+
+document.getElementById('clearBtn').addEventListener('click',()=>{
+ rowsEl.querySelectorAll('input').forEach(input=>input.value='');
+ rowsEl.querySelectorAll('.result').forEach(cell=>{
+  cell.textContent='—';cell.classList.remove('offset-bad');
+ });
+});
+</script>
+</body>
+</html>
